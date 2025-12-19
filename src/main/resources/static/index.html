@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StreamGuard Console</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --danger: #f472b6;
+      --warn: #fbbf24;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 20% 20%, rgba(34,211,238,0.08), transparent 25%),
+                  radial-gradient(circle at 80% 10%, rgba(52,211,153,0.1), transparent 20%),
+                  radial-gradient(circle at 60% 70%, rgba(52,211,153,0.05), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 26px; letter-spacing: 0.02em; }
+    .pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(34,211,238,0.12);
+      border: 1px solid rgba(34,211,238,0.35);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: rgba(17,24,39,0.85);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+      backdrop-filter: blur(6px);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 18px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: #0b1220;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    button {
+      margin-top: 10px;
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #0b1220;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    pre {
+      background: #0b1220;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(52,211,153,0.12);
+      border: 1px solid rgba(52,211,153,0.35);
+      color: #bbf7d0;
+      font-size: 13px;
+    }
+    .status.warn {
+      background: rgba(251,191,36,0.12);
+      border-color: rgba(251,191,36,0.35);
+      color: #fde68a;
+    }
+    .status.danger {
+      background: rgba(244,114,182,0.12);
+      border-color: rgba(244,114,182,0.35);
+      color: #fbcfe8;
+    }
+    .flex { display: flex; gap: 10px; }
+    .flex > div { flex: 1; }
+    .list { margin: 0; padding: 0; list-style: none; }
+    .list li {
+      background: #0b1220;
+      border: 1px solid rgba(255,255,255,0.05);
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    small { color: var(--muted); }
+    .hint { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>StreamGuard Console</h1>
+      <div class="pill">Ingest • Rules • Aggregates</div>
+    </div>
+    <div id="health" class="status warn">Checking health...</div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Ingest Event</h2>
+      <label>Event JSON</label>
+      <textarea id="eventPayload">{ "source": "checkout-service", "eventType": "ORDER_PLACED", "timestamp": "2025-01-20T10:15:30Z", "traceId": "demo-trace", "attributes": { "amount": 58.4, "currency": "USD" } }</textarea>
+      <button onclick="ingest()">Send Event</button>
+      <div class="hint">POST /api/v1/events → 202 on success</div>
+      <pre id="ingestResult"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Query Aggregates</h2>
+      <label>Event Type</label>
+      <input id="aggEventType" value="ORDER_PLACED">
+      <label>Window (seconds)</label>
+      <input id="aggWindow" type="number" value="60">
+      <label>From (ISO)</label>
+      <input id="aggFrom" value="2025-01-20T10:00:00Z">
+      <label>To (ISO)</label>
+      <input id="aggTo" value="2025-01-20T11:00:00Z">
+      <button onclick="getAggregates()">Fetch Aggregates</button>
+      <pre id="aggResult"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Rules</h2>
+      <div class="flex">
+        <div>
+          <label>Rules List</label>
+          <ul id="rulesList" class="list"></ul>
+        </div>
+      </div>
+      <label>New Rule JSON</label>
+      <textarea id="rulePayload">{ "name": "Drop debug logs", "enabled": true, "when": { "eventType": "DEBUG" }, "actions": [ { "type": "DROP" } ] }</textarea>
+      <button onclick="createRule()">Create / Replace</button>
+      <div class="hint">POST /api/v1/rules • DELETE to remove</div>
+      <pre id="ruleResult"></pre>
+    </div>
+
+    <div class="card">
+      <h2>API Explorer</h2>
+      <div class="flex">
+        <div>
+          <label>Base URL</label>
+          <input id="baseUrl" value="" placeholder="Leave empty for same origin">
+        </div>
+        <div>
+          <label>API Key (optional)</label>
+          <input id="apiKey" placeholder="X-Api-Key header">
+        </div>
+      </div>
+      <label>Raw Request (curl)</label>
+      <pre id="curlPreview"></pre>
+      <div class="hint">Edit fields above to see curl snippet.</div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const baseUrl = () => {
+      const v = $('baseUrl').value.trim();
+      return v.length ? v.replace(/\/+$/, '') : '';
+    };
+
+    const headers = () => {
+      const h = { 'Content-Type': 'application/json' };
+      const key = $('apiKey').value.trim();
+      if (key) h['X-Api-Key'] = key;
+      return h;
+    };
+
+    function setStatus(el, text, type = '') {
+      el.textContent = text;
+      el.className = 'status ' + type;
+    }
+
+    async function checkHealth() {
+      const el = $('health');
+      try {
+        const res = await fetch(baseUrl() + '/actuator/health');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        setStatus(el, 'UP • ' + (data.status || 'OK'));
+      } catch (e) {
+        setStatus(el, 'DOWN • ' + e.message, 'danger');
+      }
+    }
+
+    async function ingest() {
+      const result = $('ingestResult');
+      try {
+        const payload = JSON.parse($('eventPayload').value);
+        const res = await fetch(baseUrl() + '/api/v1/events', {
+          method: 'POST',
+          headers: headers(),
+          body: JSON.stringify(payload)
+        });
+        result.textContent = 'Status: ' + res.status + ' ' + res.statusText;
+      } catch (e) {
+        result.textContent = e.message;
+      }
+    }
+
+    async function getAggregates() {
+      const result = $('aggResult');
+      const params = new URLSearchParams({
+        eventType: $('aggEventType').value,
+        window: $('aggWindow').value,
+        from: $('aggFrom').value,
+        to: $('aggTo').value
+      });
+      try {
+        const res = await fetch(baseUrl() + '/api/v1/aggregates?' + params.toString());
+        const data = await res.json();
+        result.textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        result.textContent = e.message;
+      }
+    }
+
+    async function loadRules() {
+      const list = $('rulesList');
+      list.innerHTML = '<li><small>Loading...</small></li>';
+      try {
+        const res = await fetch(baseUrl() + '/api/v1/rules');
+        const data = await res.json();
+        if (!Array.isArray(data) || !data.length) {
+          list.innerHTML = '<li><small>No rules</small></li>';
+          return;
+        }
+        list.innerHTML = '';
+        data.forEach(rule => {
+          const li = document.createElement('li');
+          li.innerHTML = `<div><strong>${rule.name}</strong><br><small>${rule.enabled ? 'enabled' : 'disabled'}</small></div>`;
+          const btn = document.createElement('button');
+          btn.textContent = 'Delete';
+          btn.style.width = 'auto';
+          btn.onclick = () => deleteRule(rule.id);
+          li.appendChild(btn);
+          list.appendChild(li);
+        });
+      } catch (e) {
+        list.innerHTML = `<li><small>${e.message}</small></li>`;
+      }
+    }
+
+    async function createRule() {
+      const result = $('ruleResult');
+      try {
+        const payload = JSON.parse($('rulePayload').value);
+        const res = await fetch(baseUrl() + '/api/v1/rules', {
+          method: 'POST',
+          headers: headers(),
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        result.textContent = JSON.stringify(data, null, 2);
+        loadRules();
+      } catch (e) {
+        result.textContent = e.message;
+      }
+    }
+
+    async function deleteRule(id) {
+      const result = $('ruleResult');
+      try {
+        const res = await fetch(baseUrl() + '/api/v1/rules/' + id, {
+          method: 'DELETE',
+          headers: headers()
+        });
+        result.textContent = 'Delete status: ' + res.status;
+        loadRules();
+      } catch (e) {
+        result.textContent = e.message;
+      }
+    }
+
+    function updateCurlPreview() {
+      const payload = $('eventPayload').value.trim();
+      const key = $('apiKey').value.trim();
+      const base = baseUrl() || 'http://localhost:8080';
+      const headerKey = key ? ` -H "X-Api-Key: ${key}"` : '';
+      $('curlPreview').textContent =
+        `curl -X POST "${base}/api/v1/events"` +
+        ` -H "Content-Type: application/json"${headerKey}` +
+        ` -d '${payload}'`;
+    }
+
+    // events
+    $('baseUrl').addEventListener('input', () => { checkHealth(); updateCurlPreview(); });
+    $('apiKey').addEventListener('input', updateCurlPreview);
+    $('eventPayload').addEventListener('input', updateCurlPreview);
+
+    // initial load
+    checkHealth();
+    loadRules();
+    updateCurlPreview();
+  </script>
+</body>
+</html>

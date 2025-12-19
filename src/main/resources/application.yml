@@ -1,0 +1,42 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: streamguard
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/streamguard}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+  cache:
+    type: redis
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    tags:
+      application: streamguard
+
+streamguard:
+  queue:
+    max-size: ${SG_QUEUE_MAX_SIZE:5000}
+  worker-threads: ${SG_WORKER_THREADS:8}
+  rate-limit:
+    rps: ${SG_RATE_LIMIT_RPS:200}
+  cache:
+    ttl-seconds: ${SG_CACHE_TTL_SECONDS:30}
+  aggregation:
+    window-seconds: ${SG_AGG_WINDOW_SECONDS:60}

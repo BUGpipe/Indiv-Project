@@ -1,0 +1,16 @@
+# Build outputs
+/target/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+
+# Frontend deps (if installed)
+frontend/node_modules/
+frontend/dist/
+frontend/.parcel-cache/
+frontend/.next/

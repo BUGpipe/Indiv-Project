@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StreamGuard Console</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+    <nav class="topbar">
+      <div class="brand">
+        <div class="logo-dot"></div>
+        <div>
+          <strong>StreamGuard</strong>
+          <p class="muted">Ops Console</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="pill pill-ghost">
+          <input id="baseUrl" placeholder="http://localhost:8080" />
+          <span class="hint">Backend URL</span>
+        </div>
+        <div class="pill pill-ghost">
+          <input id="apiKey" placeholder="X-Api-Key" />
+          <span class="hint">API Key</span>
+        </div>
+        <div id="healthBadge" class="badge badge-warn">Checking health…</div>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Live Control</p>
+        <h1>Event Operations Console</h1>
+        <p class="subhead">Ingest, observe, and govern your event stream with live rules, windowed analytics, and guided presets.</p>
+        <div class="status-row">
+          <div id="statusMessage" class="hint"></div>
+        </div>
+        <div class="quick-actions">
+          <button class="ghost" onclick="prefillDemo()">Demo payload</button>
+          <button class="ghost" onclick="setNow()">Use current timestamp</button>
+          <button class="ghost" onclick="copyCurl()">Copy curl</button>
+        </div>
+      </div>
+      <div class="orb">
+        <div class="orb-inner"></div>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Ingest</p>
+            <h2>Send Event</h2>
+          </div>
+          <button class="ghost" id="btnIngest" onclick="ingest()">Send</button>
+        </div>
+        <div class="inputs two">
+          <label class="input">
+            <span>Source</span>
+            <input id="srcField" value="checkout-service" />
+          </label>
+          <label class="input">
+            <span>Event Type</span>
+            <input id="typeField" value="ORDER_PLACED" />
+          </label>
+          <label class="input">
+            <span>Timestamp (ISO)</span>
+            <input id="tsField" />
+          </label>
+          <label class="input">
+            <span>Trace ID</span>
+            <input id="traceField" />
+          </label>
+          <label class="input">
+            <span>Attributes JSON</span>
+            <textarea id="attrField">{ "amount": 58.4, "currency": "USD" }</textarea>
+          </label>
+          <div class="actions">
+            <button class="ghost" onclick="buildEvent()">Build JSON</button>
+            <button class="ghost" onclick="prefillDemo()">Preset demo</button>
+          </div>
+        </div>
+        <label class="input">
+          <span>Event JSON</span>
+          <textarea id="eventPayload">{ "source": "checkout-service", "eventType": "ORDER_PLACED", "timestamp": "2025-01-20T10:15:30Z", "traceId": "demo-trace", "attributes": { "amount": 58.4, "currency": "USD" } }</textarea>
+        </label>
+        <pre id="ingestResult" class="code"></pre>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Analytics</p>
+            <h2>Query Aggregates</h2>
+          </div>
+          <button class="ghost" onclick="fetchAggregates()">Fetch</button>
+        </div>
+        <div class="inputs three">
+          <label class="input">
+            <span>Event Type</span>
+            <input id="aggEventType" value="ORDER_PLACED" />
+          </label>
+          <label class="input">
+            <span>Window (s)</span>
+            <input id="aggWindow" type="number" value="60" />
+          </label>
+          <label class="input">
+            <span>From</span>
+            <input id="aggFrom" value="2025-01-20T10:00:00Z" />
+          </label>
+          <label class="input">
+            <span>To</span>
+            <input id="aggTo" value="2025-01-20T11:00:00Z" />
+          </label>
+        </div>
+        <div class="chart-row">
+          <canvas id="aggChart"></canvas>
+        </div>
+        <pre id="aggResult" class="code"></pre>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Rules</p>
+            <h2>Manage Rules</h2>
+          </div>
+          <button class="ghost" onclick="loadRules()">Refresh</button>
+        </div>
+        <div id="rulesList" class="list"></div>
+        <label class="input">
+          <span>New Rule JSON</span>
+          <textarea id="rulePayload">{ "name": "Drop debug logs", "enabled": true, "when": { "eventType": "DEBUG" }, "actions": [ { "type": "DROP" } ] }</textarea>
+        </label>
+        <div class="inputs two">
+          <label class="input">
+            <span>Upload Rules JSON</span>
+            <input type="file" id="ruleFile" accept=".json,application/json" />
+          </label>
+          <div class="actions">
+            <button class="ghost" onclick="uploadRuleFile()">Upload</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button onclick="createRule()">Create</button>
+        </div>
+        <pre id="ruleResult" class="code"></pre>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Explorer</p>
+            <h2>Quickstart Snippets</h2>
+          </div>
+          <button class="ghost" onclick="copyCurl()">Copy curl</button>
+        </div>
+        <pre id="curlPreview" class="code"></pre>
+        <div class="mini-grid">
+          <div>
+            <p class="hint">Health</p>
+            <pre class="code">curl -s {{base}}/actuator/health</pre>
+          </div>
+          <div>
+            <p class="hint">Aggregates</p>
+            <pre class="code">curl "{{base}}/api/v1/aggregates?eventType=ORDER_PLACED&window=60&from=2025-01-20T10:00:00Z&to=2025-01-20T11:00:00Z"</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
